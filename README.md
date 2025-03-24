@@ -162,7 +162,6 @@ From source
     ```sh
     apt-get install python3-dev python3-fuse
     apt-get install python3-pyxattr python3-pytest
-    apt-get install python3-distutils
     apt-get install pkg-config linux-libc-dev libacl1-dev
     apt-get install gcc make acl attr rsync
     apt-get isntall python3-pytest-xdist # optional (parallel tests)
