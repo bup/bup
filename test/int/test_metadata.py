@@ -25,6 +25,10 @@ bup_path = top_dir + b'/bup'
 def ex(*args, **kwargs):
     return buptest.ex(args, **kwargs)
 
+def exc(*args, **kwargs):
+    kwargs.setdefault('check', True)
+    return buptest.ex(args, **kwargs)
+
 
 def setup_testfs(img_path, mount_path, mb=32):
     # Try to set up testfs with user_xattr, etc.
@@ -200,7 +204,9 @@ def test_apply_to_path_restricted_access(tmpdir):
         if metadata.xattr:
             try:
                 metadata.xattr.set(path, b'user.buptest', b'bup')
-            except:
+            except IOError as e: # matches _apply_linux_xattr_rec
+                if e.errno not in (errno.EPERM, errno.EOPNOTSUPP):
+                    raise
                 print("failed to set test xattr")
                 # ignore any failures here - maybe FS cannot do it
                 pass
@@ -289,3 +295,38 @@ if xattr:
             WVPASSEQ(xattr.get(path, b'user.foo'), b'bar')
         finally:
             cleanup_testfs(b'testfs.img', b'testfs')
+
+
+def test_maximal_metadata(tmpdir):
+    # Currently just tests that the hash computation isn't broken
+    if not sys.platform.startswith('linux'):
+        pytest.skip('skipping test -- not linux')
+        return
+    if not is_superuser() or detect_fakeroot():
+        pytest.skip('skipping test -- not superuser')
+        return
+    os.chdir(tmpdir) # reverted by common_test_environment
+    if not setup_testfs(b'testfs.img', b'testfs'):
+        pytest.skip('unable to set up test fs; skipping dependent tests')
+        return
+    try:
+        os.chdir(b'testfs')
+        with open('canary', 'wb') as f:
+            f.write(b'something')
+        try: # linux xattrs
+            exc(b'attr', b'-s', b'foo', b'-V', b'bar', b'canary')
+        except FileNotFoundError:
+            pass
+        try: # posix1e acls
+            exc(b'setfacl', b'-m', b'u:root:r', b'canary')
+        except FileNotFoundError:
+            pass
+        try: # linux attrs
+            exc(b'chattr', b'+acd', b'canary')
+        except FileNotFoundError:
+            pass
+        m = metadata.from_path(b'canary')
+        # Check that __hash__ works properly
+        assert isinstance(hash(m), int)
+    finally:
+        cleanup_testfs(b'testfs.img', b'testfs')
