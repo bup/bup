@@ -5,6 +5,8 @@
 /config/config.var.tmp/
 /config/config.var/
 /config/config.vars
+/config/misc-info
+/config/test/misc
 /config/tmp/
 /dev/bup-exec
 /dev/bup-exec.[do]

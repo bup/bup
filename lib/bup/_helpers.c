@@ -19,6 +19,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#ifdef HAVE_ENDIAN_H
+#include <endian.h>
+#endif
 #ifdef HAVE_SYS_MMAN_H
 #include <sys/mman.h>
 #endif
@@ -66,6 +69,18 @@
 #include "bupsplit.h"
 #include "_hashsplit.h"
 
+#ifdef HAVE_ENDIAN_H // sanity check
+# if BYTE_ORDER == BIG_ENDIAN
+#   ifdef BUP_LITTLE_ENDIAN
+#     error "BUP_LITTLE_ENDIAN defined when BYTE_ORDER is BIG_ENDIAN"
+#   endif
+# else
+#   ifndef BUP_LITTLE_ENDIAN
+#     error "BUP_LITTLE_ENDIAN not defined when BYTE_ORDER is not BIG_ENDIAN"
+#   endif
+# endif
+#endif
+
 #if defined(FS_IOC_GETFLAGS) && defined(FS_IOC_SETFLAGS)
 #define BUP_HAVE_FILE_ATTRS 1
 #endif
@@ -92,19 +107,18 @@ typedef struct {
 #define rbuf_argf "y#"
 #define wbuf_argf "y*"
 
-#ifndef htonll
-// This function should technically be macro'd out if it's going to be used
-// more than ocasionally.  As of this writing, it'll actually never be called
-// in real world bup scenarios (because our packs are < MAX_INT bytes).
-static uint64_t htonll(uint64_t value)
-{
-    static const int endian_test = 42;
 
-    if (*(char *)&endian_test == endian_test) // LSB-MSB
-	return ((uint64_t)htonl(value & 0xFFFFFFFF) << 32) | htonl(value >> 32);
-    return value; // already in network byte order MSB-LSB
+#ifdef HAVE_ENDIAN_H
+#  define bup_htobe64 htobe64
+#elif ! defined BUP_LITTLE_ENDIAN
+#  define bup_htobe64(x) ((uint64_t) (x))
+#else
+static inline uint64_t bup_htobe64(uint64_t n)
+{
+    return ((uint64_t)htonl(n & 0xFFFFFFFF) << 32) | htonl(n >> 32);
 }
-#endif
+#endif // defined BUP_LITTLE_ENDIAN
+
 
 #define INTEGRAL_ASSIGNMENT_FITS(dest, src) INT_ADD_OK(src, 0, dest)
 
@@ -864,7 +878,7 @@ static PyObject *write_idx(PyObject *self, PyObject *args)
 	    *crc_ptr++ = htonl(crc);
 	    if (ofs > 0x7fffffff)
 	    {
-                *ofs64_ptr++ = htonll(ofs);
+                *ofs64_ptr++ = bup_htobe64(ofs);
 		ofs = 0x80000000 | ofs64_count++;
 	    }
 	    *ofs_ptr++ = htonl((uint32_t)ofs);

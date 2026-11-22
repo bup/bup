@@ -34,7 +34,8 @@ Options:
 EOF
 }
 
-outputs=(config/config.vars config/config.h config/config.var)
+outputs=(config/config.vars config/config.h config/config.var
+         config/misc-info config/test/misc)
 
 success='' # when empty, assume state may be inconsistent
 rm_on_exit=("$script_home/config/tmp") # always removed
@@ -93,7 +94,7 @@ config_cflags=()
 
 try-c-code()
 {
-    # Runs $CC will all the arguments before the first "--". All the
+    # Runs $CC with all the arguments before the first "--". All the
     # arguments after the first "--" are passed to echo -e to produce
     # the code to compile. For now -Wall -Werror are always included.
     local boundary='' opts=()
@@ -243,7 +244,8 @@ declare -A have_func # have_func[name]=1 when found
 # have_header[x/y.h]=1.
 declare -A c_define
 
-check_headers=(sys/time.h
+check_headers=(endian.h
+               sys/time.h
                sys/stat.h sys/types.h # for stat
                unistd.h # for stat and mincore
                sys/mman.h # for mincore
@@ -262,6 +264,23 @@ for header in "${check_headers[@]}"; do
         info " (found)"
     fi
 done
+
+# Gather some bulk information
+"$CC" -Wall -Werror "${config_cflags[@]}" -o config/test/misc config/test/misc.c
+rc=0
+config/test/misc > config/misc-info || rc=$?
+if test $rc -ne 0; then
+    die "error: config/test/misc failed (status $rc)"
+fi
+
+info -n 'checking for endianness'
+# defined(BUP_LITTLE_ENDIAN) is always available, even when endian.h isn't
+if grep -qE '^endian: little$' config/misc-info; then
+    info ' (little)'
+    c_define[BUP_LITTLE_ENDIAN]=1
+else
+    info ' (big)'
+fi
 
 info -n 'checking for mincore function'
 mincore_test_code='
