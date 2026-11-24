@@ -80,7 +80,7 @@ Reasons you might want to avoid bup
    corruption.
 
  - It has only been reported to work on Linux, FreeBSD, NetBSD, OS X
-   >= 10.4, Solaris, or Windows (with Cygwin, and WSL).  Patches to
+   (>= 10.4), Solaris, or Windows (with Cygwin, and WSL).  Patches to
    support other platforms are welcome.
 
  - Any items in "Things that are stupid" below.
