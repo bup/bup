@@ -105,7 +105,7 @@ def find_live_objects(existing_count, cat_pipe, refs=None, *,
         def progress_msg(ref_name, ref_i):
             ref_m = path_msg(ref_name)
             pct_obj = approx_live_count * 100.0 / existing_count
-            return f'scanned {pct_obj:02.2f} of {existing_count} objects;' \
+            return f'scanned {pct_obj:02.2f}% of {existing_count} objects' \
                 f' (at ref {ref_i + 1}/{ref_n}: {ref_m})'
         def final_msg():
             return f'scanned {existing_count} objects'
