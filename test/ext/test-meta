@@ -68,7 +68,7 @@ test-src-create-extract()
         WVPASS bup meta --extract --file ../src.meta
         WVPASS test -d src
         (WVPASS cd src; WVPASS genstat >../../src-restore-stat) || exit $?
-        WVPASS diff -U5 ../src-stat ../src-restore-stat
+        WVPASS diff -aU5 ../src-stat ../src-restore-stat
         # Test start/finish extract.
         WVPASS force-delete src
         WVPASS bup meta --start-extract --file ../src.meta
@@ -576,7 +576,7 @@ src/foo/3"
     WVPASS rm -rf src
     WVPASS bup meta --edit --set-user root --set-uid "$other_uid" ../src.meta \
         | WVPASS bup meta -x --numeric-ids
-    new_uidx=$(bup xstat src | grep -e '^uid:') || exit $?
+    new_uidx=$(bup xstat src | grep -ae '^uid:') || exit $?
     WVPASSEQ "$new_uidx" "uid: $other_uid"
 
     # Test --numeric-ids (gid).  Note the name 'root' is not handled
@@ -585,7 +585,7 @@ src/foo/3"
     WVPASS rm -rf src
     WVPASS bup meta --edit --set-group root --set-gid "$other_gid" ../src.meta \
         | WVPASS bup meta -x --numeric-ids
-    new_gidx=$(bup xstat src | grep -e '^gid:') || exit $?
+    new_gidx=$(bup xstat src | grep -ae '^gid:') || exit $?
     WVPASSEQ "$new_gidx" "gid: $other_gid"
 
     # Test that restoring an unknown user works.
@@ -594,7 +594,7 @@ src/foo/3"
     WVPASS bup meta --edit \
         --set-uid "$other_uid" --set-user "$unknown_user" ../src.meta \
         | WVPASS bup meta -x
-    new_uidx=$(bup xstat src | grep -e '^uid:') || exit $?
+    new_uidx=$(bup xstat src | grep -ae '^uid:') || exit $?
     WVPASSEQ "$new_uidx" "uid: $other_uid"
 
     # Test that restoring an unknown group works.
@@ -603,7 +603,7 @@ src/foo/3"
     WVPASS bup meta --edit \
         --set-gid "$other_gid" --set-group "$unknown_group" ../src.meta \
         | WVPASS bup meta -x
-    new_gidx=$(bup xstat src | grep -e '^gid:') || exit $?
+    new_gidx=$(bup xstat src | grep -ae '^gid:') || exit $?
     WVPASSEQ "$new_gidx" "gid: $other_gid"
 
     if ! [[ $(uname) =~ CYGWIN ]]; then

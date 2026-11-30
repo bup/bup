@@ -21,7 +21,7 @@ pkgs="$pkgs rsnapshot"
 
 case "$pyver" in
     python3)
-        pkgs="$pkgs python311 py311-tornado py311-pytest py311-pytest-xdist"
+        pkgs="$pkgs python312 py312-tornado py312-pytest py312-pytest-xdist"
         pkg install $pkgs
         ;;
     *)

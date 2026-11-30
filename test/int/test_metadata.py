@@ -25,16 +25,19 @@ bup_path = top_dir + b'/bup'
 def ex(*args, **kwargs):
     return buptest.ex(args, **kwargs)
 
+def exc(*args, **kwargs):
+    kwargs.setdefault('check', True)
+    return buptest.ex(args, **kwargs)
 
-def setup_testfs():
+
+def setup_testfs(img_path, mount_path, mb=32):
     # Try to set up testfs with user_xattr, etc.
-    assert(sys.platform.startswith('linux'))
-    subprocess.call([b'umount', b'testfs'])
-    ex(b'dd', b'if=/dev/zero', b'of=testfs.img', b'bs=1M', b'count=32')
-    ex(b'mke2fs', b'-F', b'-j', b'-m', b'0', b'testfs.img')
-    ex(b'rm', b'-rf', b'testfs')
-    os.mkdir(b'testfs')
-    exr = ex(b'mount', b'-o', b'loop,acl,user_xattr', b'testfs.img', b'testfs',
+    assert sys.platform.startswith('linux')
+    with open(img_path, 'xb') as img:
+        img.truncate(1024 * 1024 * mb)
+    ex(b'mke2fs', b'-F', b'-j', b'-m', b'0', img_path)
+    os.mkdir(mount_path)
+    exr = ex(b'mount', b'-o', b'loop,acl,user_xattr', img_path, mount_path,
              check=False)
     if exr.rc != 0:
         return False
@@ -44,9 +47,9 @@ def setup_testfs():
     return True
 
 
-def cleanup_testfs():
-    subprocess.call([b'umount', b'testfs'])
-    helpers.unlink(b'testfs.img')
+def cleanup_testfs(img_path, mount_path):
+    subprocess.call((b'umount', mount_path))
+    helpers.unlink(img_path)
 
 
 def test_clean_up_archive_path():
@@ -201,7 +204,9 @@ def test_apply_to_path_restricted_access(tmpdir):
         if metadata.xattr:
             try:
                 metadata.xattr.set(path, b'user.buptest', b'bup')
-            except:
+            except IOError as e: # matches _apply_linux_xattr_rec
+                if e.errno not in (errno.EPERM, errno.EOPNOTSUPP):
+                    raise
                 print("failed to set test xattr")
                 # ignore any failures here - maybe FS cannot do it
                 pass
@@ -258,29 +263,70 @@ if xattr:
         return list(filter(lambda i: not i in (b'security.selinux', ),
                            attrs))
 
-    def test_handling_of_incorrect_existing_linux_xattrs():
+    def test_handling_of_incorrect_existing_linux_xattrs(tmpdir):
+        if not sys.platform.startswith('linux'):
+            pytest.skip('skipping test -- not linux')
+            return
         if not is_superuser() or detect_fakeroot():
             pytest.skip('skipping test -- not superuser')
             return
-        if not setup_testfs():
+        os.chdir(tmpdir) # reverted by common_test_environment
+        if not setup_testfs(b'testfs.img', b'testfs'):
             pytest.skip('unable to set up test fs; skipping dependent tests')
             return
-        for f in glob.glob(b'testfs/*'):
-            ex(b'rm', b'-rf', f)
-        path = b'testfs/foo'
-        open(path, 'w').close()
-        xattr.set(path, b'foo', b'bar', namespace=xattr.NS_USER)
-        m = metadata.from_path(path, archive_path=path, save_symlinks=True)
-        xattr.set(path, b'baz', b'bax', namespace=xattr.NS_USER)
-        m.apply_to_path(path, restore_numeric_ids=False)
-        WVPASSEQ(remove_selinux(xattr.list(path)), [b'user.foo'])
-        WVPASSEQ(xattr.get(path, b'user.foo'), b'bar')
-        xattr.set(path, b'foo', b'baz', namespace=xattr.NS_USER)
-        m.apply_to_path(path, restore_numeric_ids=False)
-        WVPASSEQ(remove_selinux(xattr.list(path)), [b'user.foo'])
-        WVPASSEQ(xattr.get(path, b'user.foo'), b'bar')
-        xattr.remove(path, b'foo', namespace=xattr.NS_USER)
-        m.apply_to_path(path, restore_numeric_ids=False)
-        WVPASSEQ(remove_selinux(xattr.list(path)), [b'user.foo'])
-        WVPASSEQ(xattr.get(path, b'user.foo'), b'bar')
-        cleanup_testfs()
+        try:
+            for f in glob.glob(b'testfs/*'):
+                ex(b'rm', b'-rf', f)
+            path = b'testfs/foo'
+            open(path, 'w').close()
+            xattr.set(path, b'foo', b'bar', namespace=xattr.NS_USER)
+            m = metadata.from_path(path, archive_path=path, save_symlinks=True)
+            xattr.set(path, b'baz', b'bax', namespace=xattr.NS_USER)
+            m.apply_to_path(path, restore_numeric_ids=False)
+            WVPASSEQ(remove_selinux(xattr.list(path)), [b'user.foo'])
+            WVPASSEQ(xattr.get(path, b'user.foo'), b'bar')
+            xattr.set(path, b'foo', b'baz', namespace=xattr.NS_USER)
+            m.apply_to_path(path, restore_numeric_ids=False)
+            WVPASSEQ(remove_selinux(xattr.list(path)), [b'user.foo'])
+            WVPASSEQ(xattr.get(path, b'user.foo'), b'bar')
+            xattr.remove(path, b'foo', namespace=xattr.NS_USER)
+            m.apply_to_path(path, restore_numeric_ids=False)
+            WVPASSEQ(remove_selinux(xattr.list(path)), [b'user.foo'])
+            WVPASSEQ(xattr.get(path, b'user.foo'), b'bar')
+        finally:
+            cleanup_testfs(b'testfs.img', b'testfs')
+
+
+def test_maximal_metadata(tmpdir):
+    # Currently just tests that the hash computation isn't broken
+    if not sys.platform.startswith('linux'):
+        pytest.skip('skipping test -- not linux')
+        return
+    if not is_superuser() or detect_fakeroot():
+        pytest.skip('skipping test -- not superuser')
+        return
+    os.chdir(tmpdir) # reverted by common_test_environment
+    if not setup_testfs(b'testfs.img', b'testfs'):
+        pytest.skip('unable to set up test fs; skipping dependent tests')
+        return
+    try:
+        os.chdir(b'testfs')
+        with open('canary', 'wb') as f:
+            f.write(b'something')
+        try: # linux xattrs
+            exc(b'attr', b'-s', b'foo', b'-V', b'bar', b'canary')
+        except FileNotFoundError:
+            pass
+        try: # posix1e acls
+            exc(b'setfacl', b'-m', b'u:root:r', b'canary')
+        except FileNotFoundError:
+            pass
+        try: # linux attrs
+            exc(b'chattr', b'+acd', b'canary')
+        except FileNotFoundError:
+            pass
+        m = metadata.from_path(b'canary')
+        # Check that __hash__ works properly
+        assert isinstance(hash(m), int)
+    finally:
+        cleanup_testfs(b'testfs.img', b'testfs')

@@ -577,7 +577,7 @@ class Metadata:
             acl_rep = acl_rep[:2]
         if version == 1:
             acl_rep = self._correct_posix1e_v1_delimiters(acl_rep, self.path)
-        self.posix1e_acl = acl_rep
+        self.posix1e_acl = tuple(acl_rep)
 
     def _apply_posix1e_acl_rec(self, path, restore_numeric_ids=False):
         if not self.posix1e_acl:
@@ -1126,7 +1126,9 @@ def detailed_bytes(meta, fields = None):
     if 'linux-attr' in fields and meta.linux_attr:
         result.append(b'linux-attr: %x' % meta.linux_attr)
     if 'linux-xattr' in fields and meta.linux_xattr:
-        for name, value in meta.linux_xattr:
+        xats = meta.linux_xattr.copy()
+        xats.sort(key=lambda x: x[0])
+        for name, value in xats:
             result.append(b'linux-xattr: %s -> %s' % (name, value))
     if 'posix1e-acl' in fields and meta.posix1e_acl:
         acl = meta.posix1e_acl[0]
