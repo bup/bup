@@ -5,8 +5,8 @@
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Rob Browning rlb@defaultvalue.org" />
-  <meta name="dcterms.date" content="2026-01-28" />
-  <title>bup-get(1) Bup 0.33.10</title>
+  <meta name="dcterms.date" content="2026-12-03" />
+  <title>bup-get(1) Bup 0.33.11</title>
   <style>
     html {
       color: #1a1a1a;
@@ -172,10 +172,10 @@
 </head>
 <body>
 <header id="title-block-header">
-<h1 class="title">bup-get(1) Bup 0.33.10</h1>
+<h1 class="title">bup-get(1) Bup 0.33.11</h1>
 <p class="author">Rob Browning <a href="mailto:rlb@defaultvalue.org"
 class="email">rlb@defaultvalue.org</a></p>
-<p class="date">2026-01-28</p>
+<p class="date">2026-12-03</p>
 </header>
 <h1 id="name">NAME</h1>
 <p>bup-get - copy repository items (CAUTION: EXPERIMENTAL)</p>
@@ -183,7 +183,13 @@ class="email">rlb@defaultvalue.org</a></p>
 <p>bup get [-s <em>source-path</em>] [-r <em>host</em>:<em>path</em>]
 OPTIONS &lt;(METHOD <em>ref</em> [<em>dest</em>])&gt;…</p>
 <h1 id="description">DESCRIPTION</h1>
-<p><code>bup get</code> copies the indicated <em>ref</em>s from the
+<blockquote>
+<p>Note: specifying multiple METHODs for a single invocation has been
+disallowed in 0.33.11 because it can lose information. See the release
+notes for 0.33.11 or 0.34.1 (where the problem was addressed) for
+additional information.</p>
+</blockquote>
+<p><code>bup get</code> transfers the indicated <em>ref</em>s from the
 source repository to the destination repository (respecting
 <code>--bup-dir</code> and <code>BUP_DIR</code>), according to the
 specified METHOD, which may be one of <code>--ff</code>,
@@ -288,14 +294,15 @@ by <em>ref</em> is referred to some other way
 <dd>
 use <em>path</em> as the source repository, instead of the default.
 </dd>
-<dt>-r, --remote=<em>host</em>:<em>path</em></dt>
+<dt>-r, --remote=<em>host</em>:[<em>path</em>]</dt>
 <dd>
 store the indicated items on the given remote server. If <em>path</em>
-is omitted, uses the default path on the remote server (you still need
-to include the ‘:’). The connection to the remote server is made with
-SSH. If you’d like to specify which port, user or private key to use for
-the SSH connection, we recommend you use the <code>~/.ssh/config</code>
-file.
+is omitted , it will be the value of <code>BUP_DIR</code> in the remote
+environment if set, or <code>~/.bup</code> in the remote filesystem. The
+connection to the remote server is made with SSH. If you’d like to
+specify which port, user or private key to use for the SSH connection,
+we recommend you use the <code>~/.ssh/config</code> file
+(<code>ssh_config(5)</code>).
 </dd>
 <dt>-c, --print-commits</dt>
 <dd>
