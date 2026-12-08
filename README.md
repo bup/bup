@@ -119,12 +119,13 @@ Notable changes introduced by a release
 Test status
 ===========
 
-|                            |                                                                                                                                                                              |
-|----------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Debian Trixie (lint/check) | [![Debian Trixie test status](https://builds.sr.ht/~bup/bup/commits/main/debian-trixie.yml.svg)](https://builds.sr.ht/~bup/bup/commits/main/debian-trixie.yml?)              |
-| Debian Bookworm (check)    | [![Debian Bookworm test status](https://builds.sr.ht/~bup/bup/commits/main/debian-trixie.yml.svg)](https://builds.sr.ht/~bup/bup/commits/main/debian-bookworm.yml?)          |
-| FreeBSD 14.x (lint/check)  | [![FreeBSD main test status](https://builds.sr.ht/~bup/bup/commits/main/freebsd.yml.svg)](https://builds.sr.ht/~bup/bup/commits/main/freebsd.yml?)                           |
-| Ubuntu 22/24, macOS 15     | [![.github/workflows/general.yml](https://github.com/bup/bup/actions/workflows/general.yml/badge.svg?branch=main)](https://github.com/bup/bup/actions/workflows/general.yml) |
+|                            | main                                                                                                                                                                         | 0.33.x                                                                                                                                                                       |
+|----------------------------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------:|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Debian Trixie (lint/check) | [![Debian Trixie test status](https://builds.sr.ht/~bup/bup/commits/main/debian-trixie.yml.svg)](https://builds.sr.ht/~bup/bup/commits/main/debian-trixie.yml?)              | [![Debian Trixie test status](https://builds.sr.ht/~bup/bup/commits/0.33.x/debian-trixie.yml.svg)](https://builds.sr.ht/~bup/bup/commits/0.33.x/debian-trixie.yml?)              |
+| Debian Bookworm (check)    | [![Debian Bookworm test status](https://builds.sr.ht/~bup/bup/commits/main/debian-trixie.yml.svg)](https://builds.sr.ht/~bup/bup/commits/main/debian-bookworm.yml?)          | [![Debian Bookworm test status](https://builds.sr.ht/~bup/bup/commits/0.33.x/debian-trixie.yml.svg)](https://builds.sr.ht/~bup/bup/commits/0.33.x/debian-bookworm.yml?)          |
+| FreeBSD 14.x (lint/check)  | [![FreeBSD main test status](https://builds.sr.ht/~bup/bup/commits/main/freebsd.yml.svg)](https://builds.sr.ht/~bup/bup/commits/main/freebsd.yml?)                           | [![FreeBSD 0.33.x test status](https://builds.sr.ht/~bup/bup/commits/0.33.x/freebsd.yml.svg)](https://builds.sr.ht/~bup/bup/commits/0.33.x/freebsd.yml?)                           |
+| Ubuntu 22/24, macOS 15     | [![.github/workflows/general.yml](https://github.com/bup/bup/actions/workflows/general.yml/badge.svg?branch=main)](https://github.com/bup/bup/actions/workflows/general.yml) | [![.github/workflows/general.yml](https://github.com/bup/bup/actions/workflows/general.yml/badge.svg?branch=0.33.x)](https://github.com/bup/bup/actions/workflows/general.yml) |
+
 
 Getting started
 ===============
