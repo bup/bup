@@ -9,5 +9,5 @@ tasks:
       dev/system-info
   - check: |
       cd bup
-      trap 'test -e config/config.vars || cat config.log 1>&2' EXIT
+      trap 'test -e config/config.vars || cat config/config.log 1>&2' EXIT
       make -j "$(($(nproc) + 1))" check
